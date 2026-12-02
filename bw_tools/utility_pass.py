@@ -26,6 +26,41 @@ def find_library():
     raise ValueError(f"Utility pass library not found: {FALLBACK_LIBRARY}")
 
 
+# Pass setup copied from the approved Utility layer in BACH0006-Lambo_Anim_v0022.
+VIEW_LAYER_SAMPLES = 256
+PASSES = (
+    "use_pass_combined",
+    "use_pass_z",
+    "use_pass_mist",
+    "use_pass_normal",
+    "use_pass_position",
+    "use_pass_ambient_occlusion",
+    "use_pass_cryptomatte_object",
+)
+CYCLES_PASSES = ("use_pass_shadow_catcher",)
+
+
+def _set_passes(view_layer, lines):
+    """Turn on the Utility passes. Passes the running engine/version lacks are reported, not fatal."""
+    missing = []
+    for name in PASSES:
+        if hasattr(view_layer, name):
+            setattr(view_layer, name, True)
+        else:
+            missing.append(name)
+    for name in CYCLES_PASSES:
+        if hasattr(view_layer.cycles, name):
+            setattr(view_layer.cycles, name, True)
+        else:
+            missing.append(name)
+    view_layer.pass_cryptomatte_depth = 6
+    view_layer.use_pass_cryptomatte_accurate = True
+    view_layer.samples = VIEW_LAYER_SAMPLES
+    lines.append(f"passes: Combined, Z, Mist, Normal, Position, AO, Cryptomatte Object, Shadow Catcher; samples {VIEW_LAYER_SAMPLES}")
+    if missing:
+        lines.append("passes not available here: " + ", ".join(missing))
+
+
 def _get_material(lines):
     """Dirt_Override from this file, appended from the library on first use."""
     material = bpy.data.materials.get(MATERIAL_NAME)
@@ -49,7 +84,8 @@ def add_utility_pass(scene):
     """Add a Utility view layer to `scene` that overrides every material with Dirt_Override.
 
     Dirt_Override writes the dirt mask (red), speckle (green) and stain (blue) channels.
-    An existing Utility layer is kept and its override is re-applied. Returns the report lines.
+    A new layer also gets the Utility passes. An existing Utility layer is kept, with its passes
+    untouched, and only its override is re-applied. Returns the report lines.
     """
     lines = []
     material = _get_material(lines)
@@ -58,6 +94,7 @@ def add_utility_pass(scene):
     if view_layer is None:
         view_layer = scene.view_layers.new(VIEW_LAYER_NAME)
         lines.append(f"view layer: created {VIEW_LAYER_NAME}")
+        _set_passes(view_layer, lines)
     else:
         lines.append(f"view layer: {VIEW_LAYER_NAME} already exists")
     view_layer.use = True

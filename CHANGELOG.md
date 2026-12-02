@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.1] - 2026-12-01
+
+### Fixed
+- **Add Utility Pass**: a newly created `Utility` layer now has its passes turned on (copied from the approved layer in BACH0006-Lambo): Combined, Z, Mist, Normal, Position, Ambient Occlusion, Cryptomatte Object (depth 6, accurate) and Shadow Catcher, with 256 samples. An existing `Utility` layer keeps its passes; only the override is re-applied.
+
 ## [1.3.0] - 2026-12-01
 
 ### Added
