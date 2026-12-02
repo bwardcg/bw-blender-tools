@@ -1,10 +1,10 @@
 bl_info = {
     "name": "BW Tools",
     "author": "bwardcg",
-    "version": (1, 1, 0),
+    "version": (1, 3, 0),
     "blender": (4, 0, 0),
-    "location": "View3D > Sidebar > BW Tools",
-    "description": "Studio tools: Playblast, Match Transforms, Snap Locators and Freeze Geo.",
+    "location": "View3D > Sidebar > BW Tools; Shader Editor > Sidebar > BW Tools",
+    "description": "Studio tools: Playblast, Match Transforms, Snap Locators, Freeze Geo, Add Utility Pass and Connect Textures.",
     "category": "Object",
 }
 
@@ -13,7 +13,8 @@ bl_info = {
 if "bpy" in locals():
     import importlib
     import sys
-    for _name in ("playblast", "match_transforms", "snap_locators", "freeze_geo"):
+    for _name in ("playblast", "match_transforms", "snap_locators", "freeze_geo", "connect_textures",
+                  "utility_pass"):
         _mod = sys.modules.get(f"{__name__}.{_name}")
         if _mod is not None:
             importlib.reload(_mod)
@@ -24,6 +25,8 @@ from .playblast import run_playblast
 from .match_transforms import match_transforms
 from .snap_locators import snap_locators
 from .freeze_geo import freeze_geo
+from .connect_textures import connect_textures
+from .utility_pass import add_utility_pass
 
 
 PLAY_WHEN_DONE_DESC = "Open the movie in the default video player once encoding finishes"
@@ -163,6 +166,26 @@ class BWTOOLS_OT_freeze_geo(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class BWTOOLS_OT_add_utility_pass(bpy.types.Operator):
+    """Add a "Utility" view layer that overrides every material with Dirt_Override (R dirt, G speckle, B stain), appending the material from the ASSETS_Blender library if the file lacks it"""
+    bl_idname = "bwtools.add_utility_pass"
+    bl_label = "Add Utility Pass"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    def execute(self, context):
+        try:
+            lines = add_utility_pass(context.scene)
+        except ValueError as e:
+            self.report({'WARNING'}, str(e))
+            return {'CANCELLED'}
+        except Exception as e:
+            self.report({'ERROR'}, f"Add Utility Pass error: {e}")
+            return {'CANCELLED'}
+
+        self.report({'INFO'}, "Add Utility Pass:\n" + "\n".join(lines))
+        return {'FINISHED'}
+
+
 class BWTOOLS_PT_panel(bpy.types.Panel):
     bl_label = "BW Tools"
     bl_idname = "BWTOOLS_PT_panel"
@@ -204,16 +227,85 @@ class BWTOOLS_PT_panel(bpy.types.Panel):
         row.prop(settings, "apply_modifiers", text="")
         row.prop(settings, "force", text="")
 
+        col2.operator("bwtools.add_utility_pass", icon='RENDERLAYERS')
+
+
+OVERWRITE_DESC = "Replace links already going into the BSDF's inputs instead of skipping them"
+
+
+class BWTOOLS_ConnectTexturesSettings(bpy.types.PropertyGroup):
+    """Panel checkbox state for Connect Textures, saved with the scene"""
+    overwrite: bpy.props.BoolProperty(name="Overwrite", description=OVERWRITE_DESC, default=False)
+
+
+class BWTOOLS_OT_connect_textures(bpy.types.Operator):
+    """Connect the selected Image Texture nodes to the selected BSDF, matching map types by image name. Textures with no recognised map name are skipped"""
+    bl_idname = "bwtools.connect_textures"
+    bl_label = "Connect Textures"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    # No update callback: the panel sets this from draw() on every redraw (see CLAUDE.md).
+    overwrite: bpy.props.BoolProperty(name="Overwrite", description=OVERWRITE_DESC, default=False)
+
+    @classmethod
+    def poll(cls, context):
+        sd = context.space_data
+        return (sd is not None and sd.type == 'NODE_EDITOR'
+                and sd.tree_type == 'ShaderNodeTree' and sd.edit_tree is not None)
+
+    def execute(self, context):
+        try:
+            lines, connected = connect_textures(context.space_data.edit_tree, overwrite=self.overwrite)
+        except ValueError as e:
+            self.report({'WARNING'}, str(e))
+            return {'CANCELLED'}
+        except Exception as e:
+            self.report({'ERROR'}, f"Connect Textures error: {e}")
+            return {'CANCELLED'}
+
+        self.report({'INFO'} if connected else {'WARNING'}, "\n".join(lines))
+        if not bpy.app.background:
+            def draw(menu, _context):
+                for line in lines:
+                    menu.layout.label(text=line, icon='CHECKMARK' if "connected:" in line else 'NONE')
+            context.window_manager.popup_menu(draw, title="Connect Textures", icon='NODE_TEXTURE')
+        return {'FINISHED'}
+
+
+class BWTOOLS_PT_shader_panel(bpy.types.Panel):
+    bl_label = "BW Tools"
+    bl_idname = "BWTOOLS_PT_shader_panel"
+    bl_space_type = 'NODE_EDITOR'
+    bl_region_type = 'UI'
+    bl_category = "BW Tools"
+
+    @classmethod
+    def poll(cls, context):
+        return context.space_data.tree_type == 'ShaderNodeTree'
+
+    def draw(self, context):
+        settings = context.scene.bwtools_connect_textures
+        col = self.layout.column(align=True)
+        col.scale_y = 1.5
+        row = col.row(align=True)
+        op = row.operator("bwtools.connect_textures", icon='NODE_TEXTURE')
+        op.overwrite = settings.overwrite
+        row.prop(settings, "overwrite", text="")
+
 
 classes = (
     BWTOOLS_PlayblastSettings,
     BWTOOLS_FreezeGeoSettings,
     BWTOOLS_SnapLocatorsSettings,
+    BWTOOLS_ConnectTexturesSettings,
     BWTOOLS_OT_playblast,
     BWTOOLS_OT_match_transforms,
     BWTOOLS_OT_snap_locators,
     BWTOOLS_OT_freeze_geo,
+    BWTOOLS_OT_add_utility_pass,
+    BWTOOLS_OT_connect_textures,
     BWTOOLS_PT_panel,
+    BWTOOLS_PT_shader_panel,
 )
 
 
@@ -223,9 +315,12 @@ def register():
     bpy.types.Scene.bwtools_playblast = bpy.props.PointerProperty(type=BWTOOLS_PlayblastSettings)
     bpy.types.Scene.bwtools_freeze_geo = bpy.props.PointerProperty(type=BWTOOLS_FreezeGeoSettings)
     bpy.types.Scene.bwtools_snap_locators = bpy.props.PointerProperty(type=BWTOOLS_SnapLocatorsSettings)
+    bpy.types.Scene.bwtools_connect_textures = bpy.props.PointerProperty(
+        type=BWTOOLS_ConnectTexturesSettings)
 
 
 def unregister():
+    del bpy.types.Scene.bwtools_connect_textures
     del bpy.types.Scene.bwtools_snap_locators
     del bpy.types.Scene.bwtools_freeze_geo
     del bpy.types.Scene.bwtools_playblast

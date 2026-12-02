@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.3.0] - 2026-12-01
+
+### Added
+- **Add Utility Pass** (3D Viewport > Sidebar > BW Tools): adds a `Utility` view layer to the scene with `Dirt_Override` as its material override (red: dirt mask, green: speckle texture, blue: stain texture). Appends `Dirt_Override` from `ASSETS_Blender\Materials\Utility_Pass_Materials.blend` when the file doesn't have it (nearest `ASSETS_Blender` above the open .blend, else the Meta-Insight_Global one on V:). Running it again reuses the layer and material and re-applies the override. Passes are left at the defaults.
+
+## [1.2.0] - 2026-11-20
+
+### Added
+- **Connect Textures** (Shader Editor > Sidebar > BW Tools): wires the selected Image Texture nodes to the selected BSDF by reading the map type from each image name (Base Color, AO, Roughness, Gloss, Metallic, Normal incl. DirectX, Bump/Height, Displacement, Alpha, Emission, Transmission). Unrecognised maps, Cavity and Specular are skipped; data maps are set to Non-Color; a popup lists what was connected and skipped.
+- **Connect Textures: Overwrite** checkbox beside the button (saved with the scene): replace links already going into the BSDF instead of skipping them.
+
 ## [1.1.0] - 2026-10-29
 
 ### Added
