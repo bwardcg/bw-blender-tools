@@ -21,6 +21,8 @@ Personal Blender addon with small studio utilities, added to the *BW Tools* pane
 - **Connect Textures** (Shader Editor sidebar, *BW Tools* tab) — select Image Texture nodes plus one BSDF (the active node if several), then click. Each image name is read word by word from the end, so the map suffix wins (`Roman_Column_4K_BaseColor` → Base Color, not "col"). Base Color (× AO through a Multiply node), Roughness (or inverted Gloss), Metallic, Normal → Normal Map (DirectX `_dx` gets green flipped), Bump/Height → Bump (chained after the normal map), Displacement → Material Output, Alpha, Emission, Transmission. Data maps are set to Non-Color. Unrecognised names, Cavity and Specular are skipped. A popup lists what was connected and skipped.
   - **Overwrite** checkbox (off by default, saved with the scene): replace links already going into the BSDF instead of skipping those inputs.
 
+- **Project Plate** (Shader Editor sidebar, *BW Tools* tab) — select mesh objects, then click. They get an emissive `Plate_Projection` material (Window coordinates → Image Texture → Emission) that shows the active camera's background plate exactly as the camera sees it, which is a camera projection. The plate and its frame start/offset/duration come from the camera's Background Images (the first visible one), so a sequence follows the shot's frames. The material is created once and reused; assigning it replaces the active material slot of each selected mesh, and the Info editor lists what was replaced. Needs an active camera with a background image.
+
 ## Install
 
 From the repo, copy `bw_tools/` into the newest Blender's user addons folder (replacing any old copy):

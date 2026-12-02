@@ -1,7 +1,7 @@
 bl_info = {
     "name": "BW Tools",
     "author": "bwardcg",
-    "version": (1, 3, 1),
+    "version": (1, 4, 0),
     "blender": (4, 0, 0),
     "location": "View3D > Sidebar > BW Tools; Shader Editor > Sidebar > BW Tools",
     "description": "Studio tools: Playblast, Match Transforms, Snap Locators, Freeze Geo, Add Utility Pass and Connect Textures.",
@@ -14,7 +14,7 @@ if "bpy" in locals():
     import importlib
     import sys
     for _name in ("playblast", "match_transforms", "snap_locators", "freeze_geo", "connect_textures",
-                  "utility_pass"):
+                  "utility_pass", "plate_projection"):
         _mod = sys.modules.get(f"{__name__}.{_name}")
         if _mod is not None:
             importlib.reload(_mod)
@@ -27,6 +27,7 @@ from .snap_locators import snap_locators
 from .freeze_geo import freeze_geo
 from .connect_textures import connect_textures
 from .utility_pass import add_utility_pass
+from .plate_projection import project_plate
 
 
 PLAY_WHEN_DONE_DESC = "Open the movie in the default video player once encoding finishes"
@@ -272,6 +273,25 @@ class BWTOOLS_OT_connect_textures(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class BWTOOLS_OT_project_plate(bpy.types.Operator):
+    """Give the selected mesh objects an emissive material that shows the active camera's background plate through the camera's view (camera projection)"""
+    bl_idname = "bwtools.project_plate"
+    bl_label = "Project Plate"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    def execute(self, context):
+        try:
+            lines = project_plate(context.scene, context.selected_objects)
+        except ValueError as e:
+            self.report({'WARNING'}, str(e))
+            return {'CANCELLED'}
+        except Exception as e:
+            self.report({'ERROR'}, f"Project Plate error: {e}")
+            return {'CANCELLED'}
+        self.report({'INFO'}, "\n".join(lines))
+        return {'FINISHED'}
+
+
 class BWTOOLS_PT_shader_panel(bpy.types.Panel):
     bl_label = "BW Tools"
     bl_idname = "BWTOOLS_PT_shader_panel"
@@ -291,6 +311,7 @@ class BWTOOLS_PT_shader_panel(bpy.types.Panel):
         op = row.operator("bwtools.connect_textures", icon='NODE_TEXTURE')
         op.overwrite = settings.overwrite
         row.prop(settings, "overwrite", text="")
+        col.operator("bwtools.project_plate", icon='CAMERA_DATA')
 
 
 classes = (
@@ -304,6 +325,7 @@ classes = (
     BWTOOLS_OT_freeze_geo,
     BWTOOLS_OT_add_utility_pass,
     BWTOOLS_OT_connect_textures,
+    BWTOOLS_OT_project_plate,
     BWTOOLS_PT_panel,
     BWTOOLS_PT_shader_panel,
 )

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.0] - 2026-12-01
+
+### Added
+- **Project Plate** (Shader Editor > Sidebar > BW Tools): gives the selected mesh objects an emissive `Plate_Projection` material that shows the active camera's background plate through the camera's own view (Window coordinates > Image Texture > Emission). Reads the plate and its frame start/offset/duration from the camera's Background Images, so a sequence stays in step with the shot. The material is created on the first click and reused after; it replaces the active material slot of each selected mesh (or fills an empty one); the Info editor lists what was replaced.
+
 ## [1.3.1] - 2026-12-01
 
 ### Fixed
