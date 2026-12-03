@@ -1,7 +1,7 @@
 bl_info = {
     "name": "BW Tools",
     "author": "bwardcg",
-    "version": (1, 4, 0),
+    "version": (1, 5, 0),
     "blender": (4, 0, 0),
     "location": "View3D > Sidebar > BW Tools; Shader Editor > Sidebar > BW Tools",
     "description": "Studio tools: Playblast, Match Transforms, Snap Locators, Freeze Geo, Add Utility Pass and Connect Textures.",
@@ -60,18 +60,22 @@ class BWTOOLS_OT_playblast(bpy.types.Operator):
 
 
 class BWTOOLS_OT_match_transforms(bpy.types.Operator):
-    """Copy location, rotation, and scale from the active object to the other selected objects"""
+    """Snap the selected objects onto the active object in world space. In Pose Mode, snap the selected bones onto the active bone, also across rigs (Ctrl+Tab both rigs into Pose Mode). Locked channels are kept"""
     bl_idname = "bwtools.match_transforms"
     bl_label = "Match Transforms"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
         try:
-            match_transforms()
+            summary = match_transforms(context)
+        except ValueError as e:
+            self.report({'WARNING'}, str(e))
+            return {'CANCELLED'}
         except Exception as e:
             self.report({'ERROR'}, f"Match Transforms error: {e}")
             return {'CANCELLED'}
 
+        self.report({'INFO'}, summary)
         return {'FINISHED'}
 
 

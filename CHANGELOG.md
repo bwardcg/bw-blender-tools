@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.5.0] - 2026-12-03
+
+### Changed
+- **Match Transforms** now matches world position, rotation and scale instead of copying raw channel values, so it works between objects with different parents (including bone-parented objects) and different rotation modes.
+
+### Added
+- **Match Transforms in Pose Mode**: snaps the selected bones onto the active bone, also across rigs when both are in Pose Mode together (Ctrl+Tab). Parents are solved before children; locked channels are kept; with auto-keying on, the moved items are keyed.
+
+### Fixed
+- **Match Transforms** errors (nothing selected, wrong mode) now show in Blender's status bar instead of only the system console.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added
