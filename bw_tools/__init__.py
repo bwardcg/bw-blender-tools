@@ -1,7 +1,7 @@
 bl_info = {
     "name": "BW Tools",
     "author": "bwardcg",
-    "version": (1, 5, 0),
+    "version": (1, 5, 1),
     "blender": (4, 0, 0),
     "location": "View3D > Sidebar > BW Tools; Shader Editor > Sidebar > BW Tools",
     "description": "Studio tools: Playblast, Match Transforms, Snap Locators, Freeze Geo, Add Utility Pass and Connect Textures.",
