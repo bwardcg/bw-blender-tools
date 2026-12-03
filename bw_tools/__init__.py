@@ -59,15 +59,29 @@ class BWTOOLS_OT_playblast(bpy.types.Operator):
         return {'FINISHED'}
 
 
+ALL_KEYFRAMES_DESC = ("Snap and keyframe the moved items on every frame the source has a keyframe "
+                      "(its ticks on the Timeline), then return to the current frame")
+
+
+class BWTOOLS_MatchTransformsSettings(bpy.types.PropertyGroup):
+    """Panel checkbox state for Match Transforms, saved with the scene"""
+    all_keyframes: bpy.props.BoolProperty(name="All Keyframes", description=ALL_KEYFRAMES_DESC,
+                                          default=False)
+
+
 class BWTOOLS_OT_match_transforms(bpy.types.Operator):
     """Snap the selected objects onto the active object in world space. In Pose Mode, snap the selected bones onto the active bone, also across rigs (Ctrl+Tab both rigs into Pose Mode). Locked channels are kept"""
     bl_idname = "bwtools.match_transforms"
     bl_label = "Match Transforms"
     bl_options = {'REGISTER', 'UNDO'}
 
+    # No update callback: the panel sets this from draw() on every redraw (see Snap Locators).
+    all_keyframes: bpy.props.BoolProperty(name="All Keyframes", description=ALL_KEYFRAMES_DESC,
+                                          default=False)
+
     def execute(self, context):
         try:
-            summary = match_transforms(context)
+            summary = match_transforms(context, all_keyframes=self.all_keyframes)
         except ValueError as e:
             self.report({'WARNING'}, str(e))
             return {'CANCELLED'}
@@ -213,9 +227,14 @@ class BWTOOLS_PT_panel(bpy.types.Panel):
 
         col2 = layout.column(align=True)
         col2.scale_y = 1.5
-        col2.operator("bwtools.match_transforms", icon='CON_TRANSLIKE')
 
-        # Buttons plus their two option checkboxes; hover a checkbox for its tooltip.
+        # Buttons plus their option checkboxes; hover a checkbox for its tooltip.
+        settings = context.scene.bwtools_match_transforms
+        row = col2.row(align=True)
+        op = row.operator("bwtools.match_transforms", icon='CON_TRANSLIKE')
+        op.all_keyframes = settings.all_keyframes
+        row.prop(settings, "all_keyframes", text="")
+
         settings = context.scene.bwtools_snap_locators
         row = col2.row(align=True)
         op = row.operator("bwtools.snap_locators", icon='EMPTY_AXIS')
@@ -320,6 +339,7 @@ class BWTOOLS_PT_shader_panel(bpy.types.Panel):
 
 classes = (
     BWTOOLS_PlayblastSettings,
+    BWTOOLS_MatchTransformsSettings,
     BWTOOLS_FreezeGeoSettings,
     BWTOOLS_SnapLocatorsSettings,
     BWTOOLS_ConnectTexturesSettings,
@@ -340,6 +360,7 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.bwtools_playblast = bpy.props.PointerProperty(type=BWTOOLS_PlayblastSettings)
     bpy.types.Scene.bwtools_freeze_geo = bpy.props.PointerProperty(type=BWTOOLS_FreezeGeoSettings)
+    bpy.types.Scene.bwtools_match_transforms = bpy.props.PointerProperty(type=BWTOOLS_MatchTransformsSettings)
     bpy.types.Scene.bwtools_snap_locators = bpy.props.PointerProperty(type=BWTOOLS_SnapLocatorsSettings)
     bpy.types.Scene.bwtools_connect_textures = bpy.props.PointerProperty(
         type=BWTOOLS_ConnectTexturesSettings)
@@ -348,6 +369,7 @@ def register():
 def unregister():
     del bpy.types.Scene.bwtools_connect_textures
     del bpy.types.Scene.bwtools_snap_locators
+    del bpy.types.Scene.bwtools_match_transforms
     del bpy.types.Scene.bwtools_freeze_geo
     del bpy.types.Scene.bwtools_playblast
     for cls in reversed(classes):

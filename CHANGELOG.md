@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Match Transforms: All Keyframes** checkbox beside the button (saved with the scene): snaps and keys the moved objects or bones on every frame the source object or bone has a keyframe, then returns to the current frame.
+
 ## [1.5.0] - 2026-12-03
 
 ### Changed
